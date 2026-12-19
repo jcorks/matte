@@ -174,10 +174,11 @@ matteString_t * matte_string_create_from_c_str(const char * format, ...) {
 }
 
 matteString_t * matte_string_clone(const matteString_t * src) {
-    matteString_t * out = matte_string_create();
+    matteString_t * out = (matteString_t*)matte_allocate(sizeof(matteString_t));
     matte_string_set(out, src);
     return out;
 }
+
 
 void matte_string_destroy(matteString_t * s) {
     matte_deallocate(s->cstrtemp);
@@ -233,11 +234,23 @@ void matte_string_concat_printf(matteString_t * s, const char * format, ...) {
     matte_deallocate(newBuffer);
 }
 
-void matte_string_concat(matteString_t * s, const matteString_t * src) {
+void matte_string_concat(matteString_t * t, const matteString_t * src) {
+    if (t->len + src->len >= t->alloc) {
+        uint32_t oldAlloc = t->alloc*sizeof(uint32_t);
+        t->alloc += src->len;
+
+        uint32_t * newData = (uint32_t*)matte_allocate(t->alloc*sizeof(uint32_t));
+        memcpy(newData, t->utf8, oldAlloc);
+        matte_deallocate(t->utf8);
+        t->utf8 = newData;
+    }
+    if (t->cstrtemp) {
+        matte_deallocate(t->cstrtemp);
+        t->cstrtemp = NULL;
+    }
     uint32_t i;
-    uint32_t len = src->len;
-    for(i = 0; i < len; ++i) {
-        matte_string_append_char(s, src->utf8[i]);
+    for(i = 0; i < src->len; ++i) {
+        t->utf8[t->len++] = src->utf8[i];
     }
 }
 
@@ -336,7 +349,7 @@ void matte_string_set_char(matteString_t * t, uint32_t p, uint32_t value) {
 void matte_string_append_char(matteString_t * t, uint32_t value) {
     if (t->len + 1 >= t->alloc) {
         uint32_t oldAlloc = t->alloc*sizeof(uint32_t);
-        t->alloc*=MATTE_STRING_REALLOC_SCALE;
+        t->alloc = 1 + t->alloc * MATTE_STRING_REALLOC_SCALE;
         if (t->alloc > oldAlloc + MATTE_STRING_REALLOC_LIMIT) {
             t->alloc = oldAlloc + MATTE_STRING_REALLOC_LIMIT;
         }
@@ -362,7 +375,7 @@ void matte_string_insert_n_chars(
     if (position >= t->len) return;
     while(t->len + nvalues >= t->alloc) {
         uint32_t oldAlloc = t->alloc*sizeof(uint32_t);
-        t->alloc*=MATTE_STRING_REALLOC_SCALE;
+        t->alloc = 1 + t->alloc * MATTE_STRING_REALLOC_SCALE;
         if (t->alloc > oldAlloc + MATTE_STRING_REALLOC_LIMIT) {
             t->alloc = oldAlloc + MATTE_STRING_REALLOC_LIMIT;
         }
@@ -442,7 +455,7 @@ void matte_string_append_utf8_char(
 
     while (s->len + 1 >= s->alloc) {
         uint32_t oldAlloc = s->alloc*sizeof(uint32_t);
-        s->alloc*=MATTE_STRING_REALLOC_SCALE;
+        s->alloc = 1 + s->alloc * MATTE_STRING_REALLOC_SCALE;
         if (s->alloc > oldAlloc + MATTE_STRING_REALLOC_LIMIT) {
             s->alloc = oldAlloc + MATTE_STRING_REALLOC_LIMIT;
         }

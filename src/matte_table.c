@@ -157,8 +157,13 @@ static int key_cmp_fn_buffer(const void * a, const void * b, uint32_t len) {
 }
 
 
-static int key_cmp_fn_c_str(const void * a, const void * b, uint32_t len) {
-    return strcmp((char*)a, (char*)b)==0;
+static int key_cmp_fn_c_str(const char * a, const char * b, uint32_t len) {
+    while(*a) {
+      if (*a != *b) return 0;
+      a++;
+      b++;
+    }
+    return *a == *b;
 }
 
 
@@ -330,7 +335,7 @@ matteTable_t * matte_table_create_hash_pointer() {
 matteTable_t * matte_table_create_hash_c_string() {
     matteTable_t * t = (matteTable_t*)matte_allocate(sizeof(matteTable_t));
     t->hash      = (KeyHashFunction)hash_fn_buffer;
-    t->keyCmp    = key_cmp_fn_c_str;
+    t->keyCmp    = (KeyCompareFunction) key_cmp_fn_c_str;
     t->keyRemove = (KeyCleanFunction)matte_deallocate;
     t->keyLen    = -1;
     return matte_table_initialize(t);
@@ -340,7 +345,7 @@ matteTable_t * matte_table_create_hash_c_string() {
 matteTable_t * matte_table_create_hash_matte_string() {
     matteTable_t * t = (matteTable_t*)matte_allocate(sizeof(matteTable_t));
     t->hash      = (KeyHashFunction)hash_fn_matte_str;
-    t->keyCmp    = key_cmp_fn_matte_str;
+    t->keyCmp    = (KeyCompareFunction)key_cmp_fn_matte_str;
     t->keyRemove = (KeyCleanFunction)matte_string_destroy;
     t->keyLen    = -2;
     return matte_table_initialize(t);

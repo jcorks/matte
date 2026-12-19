@@ -55,6 +55,7 @@ struct matteStringStore_t{
     // matteStringInfo_t
     matteArray_t * strings;
     matteArray_t * deadIDs;
+    matteTable_t * largeStrings;
 } ;
 
 
@@ -74,15 +75,16 @@ uint32_t matte_string_store_get_ref_count(matteStringStore_t * h, uint32_t id) {
     return ref->refs;
 }
 
-uint32_t matte_string_store_ref(matteStringStore_t * h, const matteString_t * str) {
-    return matte_string_store_ref_cstring(h, matte_string_get_c_str(str));
-}
-uint32_t matte_string_store_ref_cstring(matteStringStore_t * h, const char * strc) {
+uint32_t matte_string_store_ref_all(matteStringStore_t * h, const char * strc, const matteString_t * str) {
     uint32_t id = (uintptr_t) matte_table_find(h->strbufferToID, strc);    
     if (id == 0) {
         matteStringInfo_t val = {};
-        val.str = matte_string_create_from_c_str("%s", strc);
+        val.str = str ? matte_string_clone(str) : matte_string_create_from_c_str("%s", strc);
         val.refs = 0;
+        if (matte_string_get_length(val.str) > MATTE_STRING_STORE__LARGE_STRING_LENGTH) {
+            matte_string_trim(val.str);
+        }
+
 
         if (h->deadIDs->size) {
             id = matte_array_at(h->deadIDs, uint32_t, h->deadIDs->size-1);
@@ -97,10 +99,20 @@ uint32_t matte_string_store_ref_cstring(matteStringStore_t * h, const char * str
         matte_table_insert(h->strbufferToID, strc, (void*)(uintptr_t)id);
     } 
     matte_array_at(h->strings, matteStringInfo_t, id).refs++;
-    if (id == 2025) 
-      printf("hi");
+
     return id;
 }
+
+uint32_t matte_string_store_ref(matteStringStore_t * h, const matteString_t * str) {
+    return matte_string_store_ref_all(h, matte_string_get_c_str(str), str);
+}
+
+uint32_t matte_string_store_ref_cstring(matteStringStore_t * h, const char * strc) {
+    return matte_string_store_ref_all(h, strc, NULL);
+}
+
+
+
 
 void matte_string_store_ref_id(matteStringStore_t * h, uint32_t id) {
     if (id >= matte_array_get_size(h->strings)) return;
@@ -156,16 +168,6 @@ const matteString_t * matte_string_store_find(const matteStringStore_t * h, uint
     return matte_array_at(h->strings, matteStringInfo_t, i).str;
 }
 
-void matte_string_store_trim(matteStringStore_t * h) {
-    uint32_t i;
-    uint32_t len = matte_array_get_size(h->strings);
-    for(i = 1; i < len; ++i) {
-        matteString_t * s = matte_array_at(h->strings, matteStringInfo_t, i).str;
-        if (s && matte_string_get_length(s) > MATTE_STRING_STORE__LARGE_STRING_LENGTH) {
-            matte_string_trim(s);
-        }
-    }
-}
 
 #ifdef MATTE_DEBUG
 void matte_string_store_print(matteStringStore_t * h) {

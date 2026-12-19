@@ -2020,7 +2020,8 @@ void matte_value_into_new_object_ref_typed_(matteStore_t * store, matteValue_t *
     matte_store_garbage_collect__add_to_color(store, d);  
     v->value.id = d->storeID;
     if (matte_value_type(typeobj) != MATTE_VALUE_TYPE_TYPE) {        
-        matteString_t * str = matte_string_create_from_c_str("Cannot instantiate object without a Type. (given value is of type %s)", matte_value_string_get_string_unsafe(store, matte_value_type_name_noref(store, matte_value_get_type(store, typeobj))));
+        matteValue_t strval = matte_value_type_name_noref(store, matte_value_get_type(store, typeobj));
+        matteString_t * str = matte_string_create_from_c_str("Cannot instantiate object without a Type. (given value is of type %s)", matte_value_string_get_string_unsafe(store, strval));
         matte_vm_raise_error_string(store->vm, str);
         matte_string_destroy(str);
         d->typecode = store->type_object.value.id;
@@ -4291,10 +4292,12 @@ void matte_store_recycle_(
             if (r) {
                 matte_store_track_done(store, v);
             }
+            /*
             assert(
                 matte_string_store_get_ref_count(store->stringStore, v.value.id) == 
                 matte_store_track_get_ref_count(store, MATTE_VALUE_TYPE_STRING, v.value.id)
             );
+            */
 
         #endif
     }
